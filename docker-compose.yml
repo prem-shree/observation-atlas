@@ -1,0 +1,107 @@
+name: observation-atlas
+
+x-python: &python
+  build: { context: ., dockerfile: infrastructure/docker/python.Dockerfile }
+  image: observation-atlas/python
+  environment: &env
+    DATABASE_URL: postgresql://atlas:${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}@db:5432/atlas
+    REDIS_URL: redis://redis:6379/0
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    HTTPS_PROXY: ${OUTBOUND_HTTPS_PROXY:-}
+    SEED_DEMO: ${SEED_DEMO:-false}
+    USER_AGENT: ${USER_AGENT:-observation-atlas/0.1}
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  restart: unless-stopped
+  logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment: { POSTGRES_USER: atlas, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}", POSTGRES_DB: atlas }
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "effective_cache_size=1536MB", "-c", "work_mem=32MB", "-c", "random_page_cost=1.1", "-c", "max_wal_size=2GB", "-c", "autovacuum_vacuum_scale_factor=0.05"]
+    shm_size: 256m
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U atlas -d atlas"], interval: 5s, timeout: 3s, retries: 20 }
+    networks: [data]
+    restart: unless-stopped
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    # A cache: nothing here needs to survive, except daily request budgets, which snapshots keep.
+    command: ["redis-server", "--maxmemory", "384mb", "--maxmemory-policy", "volatile-lru", "--save", "300", "1"]
+    volumes: ["redis:/data"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20 }
+    networks: [data]
+    restart: unless-stopped
+    logging: *logging
+
+  migrate:
+    <<: *python
+    command: ["python", "-m", "atlas_core.migrate"]
+    restart: "no"
+    depends_on: { db: { condition: service_healthy } }
+    networks: [data]
+
+  api:
+    <<: *python
+    environment:
+      <<: *env
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+      MEDIA_RATE_LIMIT_PER_MINUTE: ${MEDIA_RATE_LIMIT_PER_MINUTE:-120}
+      DOCS_ENABLED: ${DOCS_ENABLED:-true}
+      TRACK_RETENTION_HOURS: ${TRACK_RETENTION_HOURS:-48}
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_healthy } }
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"], interval: 15s, timeout: 5s, retries: 5, start_period: 10s }
+    networks: [data, edge]
+
+  worker:
+    <<: *python
+    command: ["python", "-m", "atlas_ingest"]
+    environment:
+      <<: *env
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-6}
+      TRACK_RETENTION_HOURS: ${TRACK_RETENTION_HOURS:-48}
+      ADSB_HUBS: ${ADSB_HUBS:-51.5,-0.3,250;40.7,-73.9,250;35.6,139.8,250}
+      ADSB_LOL_API_KEY: ${ADSB_LOL_API_KEY:-}
+      OPENSKY_CLIENT_ID: ${OPENSKY_CLIENT_ID:-}
+      OPENSKY_CLIENT_SECRET: ${OPENSKY_CLIENT_SECRET:-}
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_healthy } }
+    healthcheck: { test: ["CMD", "python", "-c", "import os, redis; assert redis.from_url(os.environ['REDIS_URL']).get('worker:heartbeat')"], interval: 30s, timeout: 5s, retries: 4, start_period: 15s }
+    stop_grace_period: 30s
+    networks: [data, edge]
+
+  web:
+    build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile }
+    image: observation-atlas/web
+    environment: { CSP_MEDIA_HOSTS: "${CSP_MEDIA_HOSTS:-}" }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 15s, timeout: 5s, retries: 5, start_period: 10s }
+    networks: [edge]
+    restart: unless-stopped
+    logging: *logging
+
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    volumes: ["./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${PORT:-8080}:8080"]
+    depends_on: { api: { condition: service_healthy }, web: { condition: service_healthy } }
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"], interval: 15s, timeout: 3s, retries: 5 }
+    cap_drop: [ALL]
+    networks: [edge]
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  edge: {}
+  data: { internal: true }   # the database and cache have no route in or out
+
+volumes: { db: {}, redis: {} }

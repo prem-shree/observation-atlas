@@ -1,0 +1,36 @@
+/** One set of 24-unit glyphs, drawn by React in the interface and by canvas on the map. */
+export interface GlyphDef { d: string; fill?: boolean; circles?: [number, number, number][] }
+
+export const GLYPHS = {
+  traffic_camera: { d: "M3.5 8.2 16 4.8l1.9 6.9L5.4 15.1zM17.3 9.3l3.2-.9M9.5 14v6M6 20h7" },
+  webcam: { d: "M8 20.5h8M12 16.5v4", circles: [[12, 10, 6.5], [12, 10, 2.2]] },
+  aviation: { d: "M12 2.3c.9 0 1.5 1.1 1.5 2.6v4.2l7.7 4.7v2.1l-7.7-2.4v4.2l2.5 1.9v1.7L12 20.1l-4 1.2v-1.7l2.5-1.9v-4.2l-7.7 2.4v-2.1l7.7-4.7V4.9c0-1.5.6-2.6 1.5-2.6z", fill: true },
+  airport: { d: "M8.2 21 10.3 3h3.4l2.1 18M12 5.5v2.3M12 10.8v2.4M12 16.2v2.6" },
+  heliport: { d: "M7 5v14M17 5v14M7 12h10" },
+  maritime: { d: "M12 2.2c2.7 2.9 4.2 6 4.2 9.3v8c0 1-.7 1.7-1.7 1.7h-5c-1 0-1.7-.7-1.7-1.7v-8c0-3.3 1.5-6.4 4.2-9.3z", fill: true },
+  port: { d: "M12 8v13M4.5 13.5c.6 4.4 3.6 7.5 7.5 7.5s6.9-3.1 7.5-7.5M8.5 11.3h7", circles: [[12, 5.4, 2.5]] },
+  weather: { d: "M7.2 17.2 17.5 5M17.5 5l3.8 3.2M14.3 8.8l3.8 3.2M11.1 12.6l2 1.7", circles: [[5.5, 19, 2.2]] },
+  satellite: { d: "m9.3 11.5 3.2-3.2 3.3 3.3-3.2 3.2zM3.5 7.5l4-4 4 4-4 4zM12.6 16.5l4-4 4 4-4 4zM9 15l-3 3M4 15.5A4.5 4.5 0 0 0 8.5 20" },
+  infrastructure: { d: "M12 3 7 21M12 3l5 18M9.7 11h4.6M8.3 16h7.4M5 8h14M5 8v2.5M19 8v2.5" },
+  power: { d: "M13.2 2.5 5.5 13.5h5.3l-1 8 8-11.5h-5.5z", fill: true },
+  navaid: { d: "M12 3.5 19.5 8v8L12 20.5 4.5 16V8z", circles: [[12, 12, 1.6]] },
+  overview: { d: "M3.5 12h17M12 3.5c-5 4.8-5 12.2 0 17M12 3.5c5 4.8 5 12.2 0 17", circles: [[12, 12, 8.5]] },
+  saved: { d: "M6.5 3.5h11v17L12 16.5l-5.5 4z" },
+  sources: { d: "M4.5 6c0-1.7 3.4-2.5 7.5-2.5s7.5.8 7.5 2.5-3.4 2.5-7.5 2.5S4.5 7.7 4.5 6zM4.5 6v12c0 1.7 3.4 2.5 7.5 2.5s7.5-.8 7.5-2.5V6M4.5 12c0 1.7 3.4 2.5 7.5 2.5s7.5-.8 7.5-2.5" },
+  search: { d: "m15.5 15.5 5 5", circles: [[10.5, 10.5, 6.5]] },
+  clock: { d: "M12 7v5.2l3.5 2", circles: [[12, 12, 8.5]] },
+  settings: { d: "M4 7h8M17 7h3M4 17h3M12 17h8", circles: [[14.5, 7, 2.5], [9.5, 17, 2.5]] },
+  user: { d: "M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6", circles: [[12, 8, 4]] },
+  layers: { d: "m12 3.5 8.5 4.7-8.5 4.7-8.5-4.7zM3.5 12.2l8.5 4.7 8.5-4.7M3.5 16.2l8.5 4.7 8.5-4.7" },
+  close: { d: "m5.5 5.5 13 13M18.5 5.5l-13 13" }, menu: { d: "M4 7h16M4 12h16M4 17h16" },
+  plus: { d: "M12 4.5v15M4.5 12h15" }, minus: { d: "M4.5 12h15" },
+  chevron: { d: "m9 5.5 6.5 6.5L9 18.5" }, collapse: { d: "M4 4.5v15M19 12H8.5m4-4.5L8 12l4.5 4.5" },
+  fullscreen: { d: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" }, tilt: { d: "M12 3 4 7.5v9l8 4.5 8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" },
+  terrain: { d: "m2.5 19 6-10 4 6 3-4.5 6 8.5z" }, compass: { d: "m12 3 3.5 9L12 21l-3.5-9zM8.5 12h7" },
+  locate: { d: "M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4", circles: [[12, 12, 5.5]] },
+  share: { d: "M10 14 20 4M14 4h6v6M18 14v5.5H4.5V6H10" }, link: { d: "M10 14 20 4M14 4h6v6M18 14v5.5H4.5V6H10" },
+  play: { d: "M7 4.5v15l12-7.5z", fill: true }, pause: { d: "M7 4.5h3.5v15H7zM13.5 4.5H17v15h-3.5z", fill: true },
+  refresh: { d: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.5M20 4.5v5h-5" }, warning: { d: "M12 4 2.8 20h18.4zM12 10v4.5M12 17v.6" },
+  trash: { d: "M4.5 6.5h15M9 6.5v-3h6v3M6.5 6.5l1 14h9l1-14" }, home: { d: "m3.5 11.5 8.5-8 8.5 8M6 9.5v11h12v-11" },
+} satisfies Record<string, GlyphDef>;
+export type GlyphName = keyof typeof GLYPHS;

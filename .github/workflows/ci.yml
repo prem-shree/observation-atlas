@@ -1,0 +1,32 @@
+name: CI
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db: { image: "postgis/postgis:16-3.4", env: { POSTGRES_USER: atlas, POSTGRES_PASSWORD: atlas }, ports: ["5432:5432"], options: "--health-cmd 'pg_isready -h 127.0.0.1 -U atlas' --health-interval 5s --health-retries 20" }
+      redis: { image: "redis:7-alpine", ports: ["6379:6379"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv venv .venv --python 3.13 && uv pip install -p .venv/bin/python -r requirements.lock -e '.[dev]'
+      - run: .venv/bin/ruff check .
+      - run: .venv/bin/python scripts/build_source_docs.py --check
+      - run: .venv/bin/pytest
+      - run: uvx pip-audit -r requirements.lock --disable-pip --no-deps
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci
+      - run: npm run vendor && npm run build && npm run typecheck && npm test
+      - run: npm audit --omit=dev --audit-level=high
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: POSTGRES_PASSWORD=ci docker compose build

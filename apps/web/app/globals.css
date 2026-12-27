@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ground: #0b0d0e;
+  --color-panel: #111415;
+  --color-raised: #181c1d;
+  --color-hover: #1f2425;
+  --color-line: #252b2c;
+  --color-line-strong: #394143;
+  --color-ink: #e8e6df;
+  --color-soft: #a9b0ae;
+  --color-mute: #7d8684;
+  --color-ok: #7fa88a;
+  --color-warn: #d1a354;
+  --color-bad: #cf7263;
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+}
+
+@layer base {
+html, body { height: 100%; }
+body {
+  background: var(--color-ground); color: var(--color-ink); font: 13px/1.45 var(--font-sans);
+  -webkit-font-smoothing: antialiased; overscroll-behavior: none; color-scheme: dark;
+}
+button, summary, [role="slider"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 1.5px solid var(--color-ink); outline-offset: 1px; }
+::selection { background: #3a4344; }
+}
+
+/* In a layer, so Tailwind utilities on an element can still override these. */
+@layer components {
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.panel { background: var(--color-panel); }
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+.field {
+  background: var(--color-raised); border: 1px solid var(--color-line); border-radius: 3px; padding: 6px 9px; color: var(--color-ink); width: 100%;
+}
+.field::placeholder { color: var(--color-mute); }
+.field:focus { outline: none; border-color: var(--color-line-strong); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: 3px;
+  border: 1px solid var(--color-line); color: var(--color-soft); background: transparent; transition: color .12s, background .12s, border-color .12s;
+}
+.btn:hover:not(:disabled) { color: var(--color-ink); background: var(--color-hover); }
+.btn:disabled { opacity: .45; }
+.btn[aria-pressed="true"], .btn[data-on="true"] { color: var(--color-ground); background: var(--color-ink); border-color: var(--color-ink); }
+.icon-btn { display: grid; place-items: center; width: 34px; height: 34px; color: var(--color-soft); border-radius: 3px; transition: color .12s, background .12s; flex: none; }
+.icon-btn:hover { color: var(--color-ink); background: var(--color-hover); }
+.icon-btn[aria-pressed="true"], .icon-btn[aria-expanded="true"] { color: var(--color-ink); background: var(--color-hover); }
+}
+
+@keyframes drawer-in { from { transform: translateX(14px); opacity: 0; } }
+@keyframes rise { from { transform: translateY(6px); opacity: 0; } }
+@keyframes sweep { to { transform: translateX(300%); } }
+.drawer-in { animation: drawer-in .18s ease-out; }
+.rise { animation: rise .14s ease-out; }
+.sweep { position: relative; overflow: hidden; }
+.sweep::after { content: ""; position: absolute; inset: 0; width: 33%; background: linear-gradient(90deg, transparent, #ffffff12, transparent); animation: sweep 1.3s infinite linear; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+.maplibregl-map { font: inherit !important; background: #07090a; }
+.maplibregl-ctrl-bottom-right { display: none; }

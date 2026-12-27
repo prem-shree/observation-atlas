@@ -1,0 +1,6 @@
+**
+!apps/web
+!infrastructure/docker/certs
+apps/web/node_modules
+apps/web/.next
+apps/web/public/vendor
